@@ -3,7 +3,7 @@ import "server-only";
 import type { Line } from "@/components/schedule/schedule";
 import { supabase } from "@/lib/supabase";
 import { cardsOn, type CardId } from "./cards";
-import { cleanUpList, packingList } from "./lists";
+import { cleanUpList, lodgeSetup, packingList } from "./lists";
 import { shotList } from "./shots";
 import { tickKey } from "./tick-key";
 
@@ -14,6 +14,7 @@ import { tickKey } from "./tick-key";
  */
 const TICKED_LISTS: Partial<Record<CardId, readonly Line[][]>> = {
   packing: [packingList],
+  "lodge-setup": [lodgeSetup],
   "clean-up": [cleanUpList],
   shots: shotList.map((section) => section.shots),
 };

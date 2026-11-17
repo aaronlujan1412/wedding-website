@@ -131,7 +131,9 @@ function CardBody({
     case "packing":
       return <Lines lines={visibleLines(packingList, role)} tick={card.id} />;
     case "lodge-setup":
-      return <Lines lines={visibleLines(lodgeSetup, role)} />;
+      return (
+        <Lines lines={visibleLines(lodgeSetup, role)} kind="checklist" tick={card.id} />
+      );
     case "food":
       return <MenuCard stations={menu} />;
     case "faces":

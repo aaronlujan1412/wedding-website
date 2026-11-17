@@ -86,11 +86,13 @@ export const packingList: Line[] = [
   },
 ];
 
-/** Monday afternoon at the lodge, tables first. */
+/** Monday afternoon at the lodge, tables first. A checklist, so the crew
+    can tick it off as they go; the two groups are its headings. */
 export const lodgeSetup: Line[] = [
   "Lay out the tables and chairs",
   {
     text: "Inside",
+    checklist: true,
     lines: [
       "Guest tables: tablecloths, centerpieces, batteries in the candles, table numbers",
       "Lovers’ table: tablecloth, lanterns, garland",
@@ -102,6 +104,7 @@ export const lodgeSetup: Line[] = [
   },
   {
     text: "Outside",
+    checklist: true,
     lines: [
       "Hang the garland",
       "Get the outside tree ready, but leave it inside until Tuesday",
