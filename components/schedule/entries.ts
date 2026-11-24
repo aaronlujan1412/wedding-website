@@ -290,6 +290,7 @@ export const roleEntries: RoleEntry[] = [
     title: "Set up the livestream",
     roles: ["coordinator"],
     body: "Put the broadcast camera on its tripod, frame it on the aisle and the tree, and start the stream.",
+    see: [{ card: "livestream" }],
   },
 
   // The ceremony -------------------------------------------------------

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { streamSteps } from "@/components/livestream/steps";
+import { StreamDesk } from "@/components/livestream/StreamDesk";
 import { CeremonyScript } from "@/components/schedule/CeremonyScript";
 import { CEREMONY_START, ceremony } from "@/components/schedule/ceremony";
 import { Lines } from "@/components/schedule/Lines";
@@ -140,6 +142,13 @@ function CardBody({
       return faces && <FaceAlbum faces={faces} />;
     case "shots":
       return <ShotList role={role} faces={faces} />;
+    case "livestream":
+      return (
+        <>
+          <StreamDesk />
+          <Lines lines={visibleLines(streamSteps, role)} kind="ordered" />
+        </>
+      );
     case "ceremony":
       return (
         <CeremonyScript start={CEREMONY_START} segments={ceremony} role={role} />

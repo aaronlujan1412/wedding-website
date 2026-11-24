@@ -2,6 +2,7 @@ import {
   Camera,
   CookingPot,
   Package,
+  RadioTower,
   ScrollText,
   Sparkles,
   Users,
@@ -64,6 +65,14 @@ export const CARDS = [
     short: "Shots",
     icon: Camera,
     roles: ["photographers", "coordinator"],
+  },
+  {
+    // Staff only, and never on the open page: it can end the broadcast.
+    id: "livestream",
+    title: "The livestream",
+    short: "Stream",
+    icon: RadioTower,
+    roles: ["coordinator"],
   },
   {
     id: "ceremony",

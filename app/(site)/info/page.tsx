@@ -1,9 +1,10 @@
 import Image from "next/image";
+import Link from "next/link";
 import { SectionHeader } from "@/components/SectionHeader";
 import { DetailCard } from "@/components/info/DetailCard";
 import { details } from "@/components/info/details";
 import { weddingParty } from "@/components/info/weddingParty";
-import { liveStreamUrl, photoUploadUrl } from "@/components/info/links";
+import { photoUploadUrl } from "@/components/info/links";
 
 export default function InfoPage() {
   return (
@@ -121,20 +122,12 @@ export default function InfoPage() {
               celebrate with us from home.
             </p>
             <div className="mt-6">
-              {liveStreamUrl ? (
-                <a
-                  href={liveStreamUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center rounded-md bg-primary px-6 py-3 font-raleway text-sm uppercase tracking-[0.15em] text-primary-foreground transition-colors hover:bg-primary/90"
-                >
-                  Watch the Live Stream
-                </a>
-              ) : (
-                <p className="font-raleway text-sm uppercase tracking-[0.15em] text-muted-foreground">
-                  Live stream link coming soon
-                </p>
-              )}
+              <Link
+                href="/livestream"
+                className="inline-flex items-center justify-center rounded-md bg-primary px-6 py-3 font-raleway text-sm uppercase tracking-[0.15em] text-primary-foreground transition-colors hover:bg-primary/90"
+              >
+                Watch the Live Stream
+              </Link>
             </div>
           </div>
         </section>

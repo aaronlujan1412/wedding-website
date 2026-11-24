@@ -71,6 +71,10 @@ const lines = [
   carry("RSVP_ADMIN_PASSCODE"),
   carry("HELPERS_PASSCODE"),
   carry("CRON_SECRET"),
+  // One real live stream, whichever database is in use.
+  carry("MUX_TOKEN_ID"),
+  carry("MUX_TOKEN_SECRET"),
+  carry("MUX_LIVE_STREAM_ID"),
   "",
   "# Deliberately different from production's.",
   `ADMIN_SESSION_SECRET=local-dev-${Math.random().toString(36).slice(2)}`,
