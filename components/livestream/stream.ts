@@ -28,9 +28,10 @@ export const CEREMONY_STARTS_AT = Date.parse(
 /**
  * The YouTube copy, always linked under the player. A channel's `/live`
  * address follows whatever it's streaming now, so this never changes from
- * one broadcast to the next. Empty hides the link.
+ * one broadcast to the next, but only to a PUBLIC broadcast: an unlisted
+ * one never shows there. Empty hides the link.
  */
-export const YOUTUBE_URL = "";
+export const YOUTUBE_URL = "https://www.youtube.com/@aaronlujan8267/live";
 
 /** How Mux is getting on copying the stream somewhere else (YouTube). */
 export type CopyStatus = "idle" | "starting" | "broadcasting" | "errored";
