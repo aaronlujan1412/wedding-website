@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 
 import { readLivestream } from "@/app/actions/livestream";
+import { readChat } from "@/app/actions/livestream-chat";
 import { LivestreamView } from "@/components/livestream/LivestreamView";
 
 /**
@@ -15,10 +16,10 @@ export default async function LivestreamPage() {
   // Said up front, so the build never prerenders it and Next's own
   // "this reads cookies" signal never lands in readLivestream's catch.
   await connection();
-  const { data } = await readLivestream();
+  const [stream, chat] = await Promise.all([readLivestream(), readChat()]);
 
   return (
-    <main className="mx-auto min-h-screen max-w-4xl px-6 pt-40 pb-24">
+    <main className="mx-auto min-h-screen max-w-6xl px-6 pt-40 pb-24">
       <header className="mb-10 text-center md:mb-12">
         <p className="font-raleway text-xs uppercase tracking-[0.3em] text-primary">
           Livestream
@@ -30,7 +31,7 @@ export default async function LivestreamPage() {
           For everyone celebrating from afar.
         </p>
       </header>
-      <LivestreamView initial={data} />
+      <LivestreamView initial={stream.data} initialChat={chat.data} />
     </main>
   );
 }

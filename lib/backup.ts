@@ -40,6 +40,9 @@ export const BACKUP_TABLES = [
   // photos are in the `party-game-assets` bucket, not here.
   "party_game_state",
   "party_game_content_history",
+  // What guests said during the livestream, hidden ones included: hiding
+  // only takes a comment off the page.
+  "livestream_comments",
 ] as const;
 
 // Deliberately absent: trip_route_proposals and trip_stay_proposals. They are

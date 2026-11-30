@@ -584,6 +584,33 @@ export type Database = {
         }
         Relationships: []
       }
+      livestream_comments: {
+        Row: {
+          body: string
+          created_at: string
+          fingerprint: string
+          hidden_at: string | null
+          id: string
+          name: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          fingerprint: string
+          hidden_at?: string | null
+          id?: string
+          name: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          fingerprint?: string
+          hidden_at?: string | null
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
       login_attempts: {
         Row: {
           created_at: string

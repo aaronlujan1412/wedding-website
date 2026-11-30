@@ -5,6 +5,8 @@ import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react
 import { readLivestream } from "@/app/actions/livestream";
 import { CEREMONY_START } from "@/components/schedule/ceremony";
 import { formatTime } from "@/components/schedule/clock";
+import type { Chat } from "./chat";
+import { LiveChat } from "./LiveChat";
 import { CEREMONY_STARTS_AT, YOUTUBE_URL, type GuestView } from "./stream";
 
 const POLL_MS = 15_000;
@@ -16,9 +18,16 @@ const ACCENT = "#00563f";
  * The guest page under its heading. It asks every 15 seconds while it's on
  * screen, so it turns into the stream when the camera starts and into the
  * replay when it stops, and nobody has to know to refresh. `initial` is
- * null when the server couldn't reach Mux.
+ * null when the server couldn't reach Mux. The comments sit beside the
+ * player from the moment there's something to watch.
  */
-export function LivestreamView({ initial }: { initial: GuestView | null }) {
+export function LivestreamView({
+  initial,
+  initialChat,
+}: {
+  initial: GuestView | null;
+  initialChat: Chat | null;
+}) {
   const [view, setView] = useState(initial);
 
   useEffect(() => {
@@ -53,22 +62,30 @@ export function LivestreamView({ initial }: { initial: GuestView | null }) {
           Rehearsal · Guests won’t see this until December 1
         </p>
       )}
-      {view.kind === "live" && (
-        <Player playbackId={view.playbackId} live caption="The ceremony, live" />
+      {view.kind === "soon" ? (
+        <Soon />
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+          <div>
+            {view.kind === "live" && (
+              <Player playbackId={view.playbackId} live caption="The ceremony, live" />
+            )}
+            {view.kind === "replay" && (
+              <Player
+                playbackId={view.playbackId}
+                live={false}
+                caption="The ceremony, start to finish"
+              />
+            )}
+            {view.kind === "wrapping-up" && (
+              <Notice>
+                That’s a wrap. The recording will be right here in a few minutes.
+              </Notice>
+            )}
+          </div>
+          <LiveChat initial={initialChat} />
+        </div>
       )}
-      {view.kind === "replay" && (
-        <Player
-          playbackId={view.playbackId}
-          live={false}
-          caption="The ceremony, start to finish"
-        />
-      )}
-      {view.kind === "wrapping-up" && (
-        <Notice>
-          That’s a wrap. The recording will be right here in a few minutes.
-        </Notice>
-      )}
-      {view.kind === "soon" && <Soon />}
       <YouTubeLink />
     </>
   );
