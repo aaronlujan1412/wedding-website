@@ -32,6 +32,14 @@ type Asset = {
   /** Seconds since the epoch, as a string. */
   created_at: string;
   playback_ids?: PlaybackId[];
+  /** Seconds. Missing while it's still being made. */
+  duration?: number;
+  /**
+   * Each stretch of a live recording, back to back: the camera's, and the
+   * "be right back" slate's while it was gone. The first one's start is
+   * where the video's own clock begins.
+   */
+  recording_times?: { started_at: string; duration: number; type: string }[];
 };
 
 class MuxError extends Error {
@@ -97,6 +105,10 @@ async function fetchSnapshot(): Promise<StreamSnapshot> {
       playbackId: publicId(asset.playback_ids),
       ready: asset.status === "ready",
       createdAt: Number(asset.created_at) * 1000,
+      startedAt:
+        Date.parse(asset.recording_times?.[0]?.started_at ?? "") ||
+        Number(asset.created_at) * 1000,
+      duration: asset.duration ?? null,
     },
     copies: (stream.simulcast_targets ?? []).map((target) => ({
       name: target.passthrough || "Copy",

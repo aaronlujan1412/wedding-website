@@ -1,25 +1,40 @@
 "use client";
 
 import MuxPlayer from "@mux/mux-player-react/lazy";
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  type ComponentRef,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { readLivestream } from "@/app/actions/livestream";
 import { CEREMONY_START } from "@/components/schedule/ceremony";
 import { formatTime } from "@/components/schedule/clock";
-import type { Chat } from "./chat";
-import { LiveChat } from "./LiveChat";
+import { videoSeconds, type Chat, type ChatComment } from "./chat";
+import { popupsShown } from "./device-setting";
+import { LiveChat, type Timeline } from "./LiveChat";
 import { CEREMONY_STARTS_AT, YOUTUBE_URL, type GuestView } from "./stream";
+import { POPUP_MS, useLiveChat } from "./useLiveChat";
 
 const POLL_MS = 15_000;
 
 /** `--color-primary`. The player takes a colour, not a CSS variable. */
 const ACCENT = "#00563f";
 
+/** More than this at once and the vows are behind a wall of text. */
+const POPUPS_AT_ONCE = 3;
+
+type PlayerElement = ComponentRef<typeof MuxPlayer>;
+
 /**
  * The guest page under its heading. It asks every 15 seconds while it's on
  * screen, so it turns into the stream when the camera starts and into the
  * replay when it stops, and nobody has to know to refresh. `initial` is
  * null when the server couldn't reach Mux. The comments sit beside the
- * player from the moment there's something to watch.
+ * player from the moment there's something to watch, and float over it.
  */
 export function LivestreamView({
   initial,
@@ -29,6 +44,12 @@ export function LivestreamView({
   initialChat: Chat | null;
 }) {
   const [view, setView] = useState(initial);
+  const { chat, arrivals, post, hide, turnOff } = useLiveChat(initialChat);
+  const popupsOn = useSyncExternalStore(popupsShown.subscribe, popupsShown.read, () => "on");
+
+  const player = useRef<PlayerElement>(null);
+  /** Where the replay is, to the half second: what's popping up depends on it. */
+  const [playhead, setPlayhead] = useState(0);
 
   useEffect(() => {
     let mounted = true;
@@ -55,6 +76,40 @@ export function LivestreamView({
 
   if (!view) return <Unreachable />;
 
+  const timeline: Timeline | null =
+    view.kind === "replay" ? { startedAt: view.startedAt, duration: view.duration } : null;
+
+  // Live, a comment floats up as it arrives. On the replay it floats up
+  // where it was sent from, so it lands on the moment it was about.
+  const visible = new Set(chat?.comments.map((c) => c.id));
+  const floating: ChatComment[] =
+    !chat || chat.closed || popupsOn !== "on"
+      ? []
+      : timeline
+        ? chat.comments.filter((c) => {
+            const at = videoSeconds(c, timeline.startedAt, timeline.duration);
+            return at !== null && at <= playhead && at > playhead - POPUP_MS / 1000;
+          })
+        : arrivals.filter((c) => visible.has(c.id));
+
+  /** The clock time of the frame on screen, for a comment's place in the replay. */
+  const watching = () => {
+    const at = player.current?.currentPdt?.getTime();
+    return at !== undefined && Number.isFinite(at) ? at : null;
+  };
+
+  const seek = (seconds: number) => {
+    const el = player.current;
+    if (!el) return;
+    el.currentTime = seconds;
+    el.play().catch(() => {});
+    // On a phone the comments are under the player, off the top of the screen.
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  const trackPlayhead = () =>
+    setPlayhead(Math.floor((player.current?.currentTime ?? 0) * 2) / 2);
+
   return (
     <>
       {view.kind !== "soon" && view.rehearsal && (
@@ -68,13 +123,22 @@ export function LivestreamView({
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
           <div>
             {view.kind === "live" && (
-              <Player playbackId={view.playbackId} live caption="The ceremony, live" />
+              <Player
+                playerRef={player}
+                playbackId={view.playbackId}
+                live
+                caption="The ceremony, live"
+                popups={floating}
+              />
             )}
             {view.kind === "replay" && (
               <Player
+                playerRef={player}
                 playbackId={view.playbackId}
                 live={false}
                 caption="The ceremony, start to finish"
+                popups={floating}
+                onTimeUpdate={trackPlayhead}
               />
             )}
             {view.kind === "wrapping-up" && (
@@ -83,7 +147,15 @@ export function LivestreamView({
               </Notice>
             )}
           </div>
-          <LiveChat initial={initialChat} />
+          <LiveChat
+            chat={chat}
+            post={(name, body) => post(name, body, watching())}
+            hide={hide}
+            turnOff={turnOff}
+            timeline={timeline}
+            seek={seek}
+            onVideo={view.kind !== "wrapping-up"}
+          />
         </div>
       )}
       <YouTubeLink />
@@ -92,29 +164,62 @@ export function LivestreamView({
 }
 
 function Player({
+  playerRef,
   playbackId,
   live,
   caption,
+  popups,
+  onTimeUpdate,
 }: {
+  playerRef: RefObject<PlayerElement | null>;
   playbackId: string;
   live: boolean;
   caption: string;
+  popups: ChatComment[];
+  onTimeUpdate?: () => void;
 }) {
   return (
     <figure>
-      <div className="overflow-hidden rounded-lg bg-black shadow-lg">
+      <div className="relative overflow-hidden rounded-lg bg-black shadow-lg">
         <MuxPlayer
+          ref={playerRef}
           playbackId={playbackId}
           streamType={live ? "live" : "on-demand"}
           accentColor={ACCENT}
           metadata={{ video_title: caption }}
+          onTimeUpdate={onTimeUpdate}
           style={{ aspectRatio: "16 / 9", width: "100%" }}
         />
+        <Popups comments={popups.slice(-POPUPS_AT_ONCE)} />
       </div>
       <figcaption className="mt-3 text-center font-garamond text-lg italic text-muted-foreground">
         {caption}
       </figcaption>
     </figure>
+  );
+}
+
+/**
+ * Comments floating over the top of the video, clear of the controls along
+ * the bottom. Hidden from screen readers: the panel already reads them out.
+ * Not in fullscreen, which takes the player out of the page.
+ */
+function Popups({ comments }: { comments: ChatComment[] }) {
+  if (comments.length === 0) return null;
+  return (
+    <ol
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-start gap-1.5 p-2 sm:gap-2 sm:p-3"
+    >
+      {comments.map((comment) => (
+        <li
+          key={comment.id}
+          className="line-clamp-2 max-w-[85%] rounded-2xl bg-black/65 px-3 py-1 font-raleway text-xs text-white shadow-md sm:text-sm"
+        >
+          <span className="font-semibold">{comment.name}</span> {comment.body}
+        </li>
+      ))}
+    </ol>
   );
 }
 

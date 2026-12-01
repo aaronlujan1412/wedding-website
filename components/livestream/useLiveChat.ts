@@ -1,0 +1,96 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  hideComment,
+  postComment,
+  readChat,
+  setCommentsOff,
+} from "@/app/actions/livestream-chat";
+import type { Chat, ChatComment } from "./chat";
+
+const POLL_MS = 4_000;
+
+/** How long a comment floats over the video. */
+export const POPUP_MS = 7_000;
+
+/**
+ * The comments, for both the panel and the pop-ups over the video. Asks
+ * every few seconds while the tab is on screen: the site has no Realtime,
+ * for the same reason the honeymoon board doesn't. Each action returns an
+ * error to show, or null.
+ */
+export function useLiveChat(initial: Chat | null) {
+  const [chat, setChat] = useState(initial);
+  /** Comments that arrived while this page was open: the live pop-ups. */
+  const [arrivals, setArrivals] = useState<ChatComment[]>([]);
+
+  /** Every comment this page has seen, so only new ones pop up. */
+  const known = useRef(new Set(initial?.comments.map((c) => c.id)));
+  /** False until the first answer, which is the backlog, not news. */
+  const primed = useRef(initial !== null);
+  /** Bumped by every write, so a poll that left before one is dropped. */
+  const writes = useRef(0);
+
+  const receive = useCallback((next: Chat) => {
+    const fresh = next.comments.filter((c) => !known.current.has(c.id));
+    fresh.forEach((c) => known.current.add(c.id));
+    setChat(next);
+
+    const news = primed.current ? fresh : [];
+    primed.current = true;
+    if (news.length === 0) return;
+    setArrivals((current) => [...current, ...news]);
+    const ids = new Set(news.map((c) => c.id));
+    setTimeout(
+      () => setArrivals((current) => current.filter((c) => !ids.has(c.id))),
+      POPUP_MS,
+    );
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    const poll = async () => {
+      if (document.visibilityState !== "visible") return;
+      const before = writes.current;
+      try {
+        const { data } = await readChat();
+        if (mounted && data && writes.current === before) receive(data);
+      } catch {
+        // A dropped connection throws. The next tick tries again.
+      }
+    };
+    const timer = setInterval(poll, POLL_MS);
+    document.addEventListener("visibilitychange", poll);
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", poll);
+    };
+  }, [receive]);
+
+  async function write(action: () => Promise<{ data: Chat | null; error: string | null }>) {
+    writes.current += 1;
+    try {
+      const { data, error } = await action();
+      if (data) receive(data);
+      return error;
+    } catch {
+      return "That didn’t go through. Check your connection and try again.";
+    }
+  }
+
+  return {
+    chat,
+    arrivals,
+    post: (name: string, body: string, seen: number | null) =>
+      write(() => postComment(name, body, seen)),
+    hide: (id: string) => {
+      setChat((current) =>
+        current && { ...current, comments: current.comments.filter((c) => c.id !== id) },
+      );
+      return write(() => hideComment(id));
+    },
+    turnOff: (off: boolean) => write(() => setCommentsOff(off)),
+  };
+}

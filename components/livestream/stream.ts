@@ -52,6 +52,10 @@ export type StreamSnapshot = {
     ready: boolean;
     /** Milliseconds since the epoch. */
     createdAt: number;
+    /** The clock time at 0:00 in the video, in milliseconds. */
+    startedAt: number;
+    /** Seconds, once Mux knows. */
+    duration: number | null;
   } | null;
   copies: { name: string; status: CopyStatus }[];
 };
@@ -62,7 +66,14 @@ export type GuestView =
   | { kind: "soon" }
   | { kind: "live"; playbackId: string; rehearsal: boolean }
   | { kind: "wrapping-up"; rehearsal: boolean }
-  | { kind: "replay"; playbackId: string; rehearsal: boolean };
+  | {
+      kind: "replay";
+      playbackId: string;
+      rehearsal: boolean;
+      /** Where the video's clock starts, so a comment can find its moment. */
+      startedAt: number;
+      duration: number | null;
+    };
 
 /**
  * The live stream takes over when Mux says it's live; the recording takes
@@ -85,7 +96,13 @@ export function guestView(
   if (recording && (tester || recording.createdAt >= STREAM_OPENS)) {
     const rehearsal = recording.createdAt < STREAM_OPENS;
     return recording.ready && recording.playbackId
-      ? { kind: "replay", playbackId: recording.playbackId, rehearsal }
+      ? {
+          kind: "replay",
+          playbackId: recording.playbackId,
+          rehearsal,
+          startedAt: recording.startedAt,
+          duration: recording.duration,
+        }
       : { kind: "wrapping-up", rehearsal };
   }
 

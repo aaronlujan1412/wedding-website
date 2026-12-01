@@ -584,6 +584,21 @@ export type Database = {
         }
         Relationships: []
       }
+      livestream_chat: {
+        Row: {
+          closed_at: string | null
+          id: boolean
+        }
+        Insert: {
+          closed_at?: string | null
+          id?: boolean
+        }
+        Update: {
+          closed_at?: string | null
+          id?: boolean
+        }
+        Relationships: []
+      }
       livestream_comments: {
         Row: {
           body: string
@@ -592,6 +607,7 @@ export type Database = {
           hidden_at: string | null
           id: string
           name: string
+          seen_at: string | null
         }
         Insert: {
           body: string
@@ -600,6 +616,7 @@ export type Database = {
           hidden_at?: string | null
           id?: string
           name: string
+          seen_at?: string | null
         }
         Update: {
           body?: string
@@ -608,6 +625,7 @@ export type Database = {
           hidden_at?: string | null
           id?: string
           name?: string
+          seen_at?: string | null
         }
         Relationships: []
       }

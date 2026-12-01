@@ -45,7 +45,8 @@ export const BACKUP_TABLES = [
   "livestream_comments",
 ] as const;
 
-// Deliberately absent: trip_route_proposals and trip_stay_proposals. They are
+// Deliberately absent: livestream_chat, the comments' on/off switch, which
+// is a setting rather than anything anyone wrote. And trip_route_proposals and trip_stay_proposals. They are
 // the lodging finder's output, regenerated on its next run, and a proposal
 // somebody acted on is already a real trip_stays row by then.
 
