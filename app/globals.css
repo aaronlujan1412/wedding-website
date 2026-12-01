@@ -390,6 +390,40 @@ body:has(#me) {
   animation: seal-press 380ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
+/* A comment over the livestream floats up like a video call's chat: it grows
+   in at the bottom, nudging the ones above it up, and fades as its time runs
+   out (`--popup-ms`, set from POPUP_MS). Growing its grid row from 0fr is
+   what moves the others smoothly; sliding it in alone made them jump. With
+   reduced motion it only appears and fades. */
+@keyframes popup-grow {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes popup-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+@utility animate-popup {
+  grid-template-rows: 1fr;
+  animation:
+    popup-grow 400ms cubic-bezier(0.2, 0.8, 0.3, 1) both,
+    popup-fade 600ms ease-in calc(var(--popup-ms, 7s) - 600ms) forwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: popup-fade 600ms ease-in calc(var(--popup-ms, 7s) - 600ms) forwards;
+  }
+}
+
 /* Column scrollbars on the board, thinned so they don't shout on paper stock. */
 @utility rail-scroll {
   scrollbar-width: thin;

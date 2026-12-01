@@ -29,6 +29,8 @@ type Props = {
   seek: (seconds: number) => void;
   /** There's a video for comments to pop up over. */
   onVideo: boolean;
+  /** False where the page has its own off switch (the coordinator's desk). */
+  showSwitch?: boolean;
 };
 
 /**
@@ -36,7 +38,16 @@ type Props = {
  * Each says when it was sent, in the lodge's time, and on the replay where
  * it falls in the video, as a button that jumps there.
  */
-export function LiveChat({ chat, post, hide, turnOff, timeline, seek, onVideo }: Props) {
+export function LiveChat({
+  chat,
+  post,
+  hide,
+  turnOff,
+  timeline,
+  seek,
+  onVideo,
+  showSwitch = true,
+}: Props) {
   const savedName = useSyncExternalStore(chatName.subscribe, chatName.read, () => "");
   const popups = useSyncExternalStore(popupsShown.subscribe, popupsShown.read, () => "on");
   const [renaming, setRenaming] = useState(false);
@@ -105,7 +116,7 @@ export function LiveChat({ chat, post, hide, turnOff, timeline, seek, onVideo }:
         )}
       </div>
 
-      {moderator && (
+      {moderator && showSwitch && (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border bg-muted/40 px-4 py-2 font-raleway text-xs">
           <span className={closed ? "text-warn" : "text-muted-foreground"}>
             {closed ? "Turned off. Guests see none of these" : "You can hide comments"}

@@ -3,10 +3,11 @@
 import MuxPlayer from "@mux/mux-player-react/lazy";
 import { useEffect, useState, useTransition } from "react";
 import { endBroadcast, readStreamDesk } from "@/app/actions/livestream";
-import { readChat, setCommentsOff } from "@/app/actions/livestream-chat";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { LiveChat } from "./LiveChat";
 import type { CopyStatus, StreamSnapshot } from "./stream";
+import { useLiveChat } from "./useLiveChat";
 
 const POLL_MS = 5_000;
 
@@ -28,7 +29,8 @@ const TONE_DOT: Record<Tone, string> = {
 
 /**
  * The coordinator's view of the stream: is it live, is YouTube getting its
- * copy, what are guests seeing, and the button that ends it. The camera
+ * copy, what are guests seeing, the button that ends it, and the comments,
+ * to hide one or switch them all off. The camera
  * itself starts and stops in OBS on the laptop; Mux only takes video from
  * an app like that, never from a web page.
  */
@@ -38,6 +40,7 @@ export function StreamDesk() {
   const [confirming, setConfirming] = useState(false);
   const [ended, setEnded] = useState(false);
   const [ending, startEnding] = useTransition();
+  const { chat, post, hide, turnOff } = useLiveChat(null);
 
   useEffect(() => {
     let mounted = true;
@@ -103,7 +106,7 @@ export function StreamDesk() {
 
       {error && <p className="font-raleway text-sm text-warn">{error}</p>}
 
-      <CommentsSwitch />
+      {chat && <CommentsSwitch closed={chat.closed} turnOff={turnOff} />}
 
       {ended && (
         <p className="rounded-md border border-pending px-4 py-3 font-garamond text-lg text-pending">
@@ -144,6 +147,17 @@ export function StreamDesk() {
             End broadcast
           </Button>
         ))}
+
+      <LiveChat
+        chat={chat}
+        post={(name, body) => post(name, body, null)}
+        hide={hide}
+        turnOff={turnOff}
+        timeline={null}
+        seek={() => {}}
+        onVideo={false}
+        showSwitch={false}
+      />
     </div>
   );
 }
@@ -154,42 +168,18 @@ export function StreamDesk() {
  * and on brings them all back. No confirm step: in an emergency it should
  * be one tap, and it's one tap to undo.
  */
-function CommentsSwitch() {
-  const [off, setOff] = useState<boolean | null>(null);
+function CommentsSwitch({
+  closed,
+  turnOff,
+}: {
+  closed: boolean;
+  turnOff: (off: boolean) => Promise<string | null>;
+}) {
   const [error, setError] = useState<string | null>(null);
   const [flipping, startFlipping] = useTransition();
 
-  useEffect(() => {
-    let mounted = true;
-    const poll = async () => {
-      try {
-        const { data } = await readChat();
-        if (mounted && data) setOff(data.closed);
-      } catch {
-        // The stream's own poll above says when the connection's gone.
-      }
-    };
-    void poll();
-    const timer = setInterval(poll, POLL_MS * 2);
-    return () => {
-      mounted = false;
-      clearInterval(timer);
-    };
-  }, []);
+  const flip = () => startFlipping(async () => setError(await turnOff(!closed)));
 
-  function flip() {
-    startFlipping(async () => {
-      try {
-        const result = await setCommentsOff(!off);
-        setError(result.error);
-        if (result.data) setOff(result.data.closed);
-      } catch {
-        setError("No connection. Try again in a moment.");
-      }
-    });
-  }
-
-  if (off === null) return null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border px-4 py-3">
       <div>
@@ -199,19 +189,19 @@ function CommentsSwitch() {
         <p
           className={cn(
             "mt-1 flex items-center gap-2 font-garamond text-xl",
-            TONE_INK[off ? "warn" : "ready"],
+            TONE_INK[closed ? "warn" : "ready"],
           )}
         >
           <span
             aria-hidden="true"
-            className={cn("size-2.5 shrink-0 rounded-full", TONE_DOT[off ? "warn" : "ready"])}
+            className={cn("size-2.5 shrink-0 rounded-full", TONE_DOT[closed ? "warn" : "ready"])}
           />
-          {off ? "Off. Guests see none" : "On"}
+          {closed ? "Off. Guests see none" : "On"}
         </p>
         {error && <p className="mt-1 font-raleway text-sm text-warn">{error}</p>}
       </div>
-      <Button variant={off ? "default" : "outline"} onClick={flip} disabled={flipping}>
-        {off ? "Turn back on" : "Turn off"}
+      <Button variant={closed ? "default" : "outline"} onClick={flip} disabled={flipping}>
+        {closed ? "Turn back on" : "Turn off"}
       </Button>
     </div>
   );

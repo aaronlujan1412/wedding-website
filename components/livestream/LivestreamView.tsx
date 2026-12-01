@@ -3,6 +3,7 @@
 import MuxPlayer from "@mux/mux-player-react/lazy";
 import {
   type ComponentRef,
+  type CSSProperties,
   type ReactNode,
   type RefObject,
   useEffect,
@@ -86,10 +87,7 @@ export function LivestreamView({
     !chat || chat.closed || popupsOn !== "on"
       ? []
       : timeline
-        ? chat.comments.filter((c) => {
-            const at = videoSeconds(c, timeline.startedAt, timeline.duration);
-            return at !== null && at <= playhead && at > playhead - POPUP_MS / 1000;
-          })
+        ? replayPopups(chat.comments, timeline, playhead)
         : arrivals.filter((c) => visible.has(c.id));
 
   /** The clock time of the frame on screen, for a comment's place in the replay. */
@@ -163,6 +161,27 @@ export function LivestreamView({
   );
 }
 
+/**
+ * The comments whose place in the replay falls in the POPUP_MS before the
+ * playhead, in the order they come up in the video. A comment's place is
+ * what its sender was watching, which isn't always the order they were sent.
+ */
+function replayPopups(
+  comments: ChatComment[],
+  { startedAt, duration }: Timeline,
+  playhead: number,
+) {
+  return comments
+    .flatMap((comment) => {
+      const at = videoSeconds(comment, startedAt, duration);
+      return at !== null && at <= playhead && at > playhead - POPUP_MS / 1000
+        ? [{ comment, at }]
+        : [];
+    })
+    .sort((a, b) => a.at - b.at)
+    .map(({ comment }) => comment);
+}
+
 function Player({
   playerRef,
   playbackId,
@@ -200,23 +219,28 @@ function Player({
 }
 
 /**
- * Comments floating over the top of the video, clear of the controls along
- * the bottom. Hidden from screen readers: the panel already reads them out.
- * Not in fullscreen, which takes the player out of the page.
+ * Comments floating up from the bottom left of the video, like a video
+ * call's chat, sitting just above the player's controls: the newest at the
+ * bottom (`animate-popup`). Each bubble's spacing is inside its row, not a
+ * flex gap, so a new one grows in without the others jumping. Hidden from
+ * screen readers: the panel already reads them out. Not in fullscreen,
+ * which takes the player out of the page.
  */
 function Popups({ comments }: { comments: ChatComment[] }) {
   if (comments.length === 0) return null;
   return (
     <ol
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-start gap-1.5 p-2 sm:gap-2 sm:p-3"
+      style={{ "--popup-ms": `${POPUP_MS}ms` } as CSSProperties}
+      className="pointer-events-none absolute inset-x-0 bottom-0 px-2 pb-12 sm:px-3 sm:pb-14"
     >
       {comments.map((comment) => (
-        <li
-          key={comment.id}
-          className="line-clamp-2 max-w-[85%] rounded-2xl bg-black/65 px-3 py-1 font-raleway text-xs text-white shadow-md sm:text-sm"
-        >
-          <span className="font-semibold">{comment.name}</span> {comment.body}
+        <li key={comment.id} className="grid animate-popup">
+          <div className="min-h-0 overflow-hidden">
+            <p className="mt-1.5 line-clamp-2 w-fit max-w-[85%] rounded-2xl bg-black/65 px-3 py-1 font-raleway text-xs text-white sm:mt-2 sm:max-w-[70%] sm:text-sm">
+              <span className="font-semibold">{comment.name}</span> {comment.body}
+            </p>
+          </div>
         </li>
       ))}
     </ol>

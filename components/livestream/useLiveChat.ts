@@ -15,7 +15,8 @@ const POLL_MS = 4_000;
 export const POPUP_MS = 7_000;
 
 /**
- * The comments, for both the panel and the pop-ups over the video. Asks
+ * The comments, for the panel, the pop-ups over the video and the
+ * coordinator's desk. Asks
  * every few seconds while the tab is on screen: the site has no Realtime,
  * for the same reason the honeymoon board doesn't. Each action returns an
  * error to show, or null.
@@ -60,6 +61,9 @@ export function useLiveChat(initial: Chat | null) {
         // A dropped connection throws. The next tick tries again.
       }
     };
+    // Nothing from the server (the desk, or a failed first read): ask now
+    // rather than showing an empty panel for a whole tick.
+    if (!primed.current) void poll();
     const timer = setInterval(poll, POLL_MS);
     document.addEventListener("visibilitychange", poll);
     return () => {
