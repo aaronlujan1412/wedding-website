@@ -18,15 +18,12 @@ import { videoSeconds, type Chat, type ChatComment } from "./chat";
 import { popupsShown } from "./device-setting";
 import { LiveChat, type Timeline } from "./LiveChat";
 import { CEREMONY_STARTS_AT, YOUTUBE_URL, type GuestView } from "./stream";
-import { POPUP_MS, useLiveChat } from "./useLiveChat";
+import { POPUP_MS, POPUPS_AT_ONCE, useLiveChat } from "./useLiveChat";
 
 const POLL_MS = 15_000;
 
 /** `--color-primary`. The player takes a colour, not a CSS variable. */
 const ACCENT = "#00563f";
-
-/** More than this at once and the vows are behind a wall of text. */
-const POPUPS_AT_ONCE = 3;
 
 type PlayerElement = ComponentRef<typeof MuxPlayer>;
 
@@ -219,11 +216,11 @@ function Player({
 }
 
 /**
- * Comments floating up from the bottom left of the video, like a video
- * call's chat, sitting just above the player's controls: the newest at the
- * bottom (`animate-popup`). Each bubble's spacing is inside its row, not a
- * flex gap, so a new one grows in without the others jumping. Hidden from
- * screen readers: the panel already reads them out. Not in fullscreen,
+ * Comments floating up the video like a video call's reactions: each takes
+ * off from its own spot along the bottom, just above the player's controls,
+ * and rises to the top in a gentle S, fading as it goes (`animate-popup-rise`
+ * on a box as tall as the video, `animate-popup-sway` on the bubble). Hidden
+ * from screen readers: the panel already reads them out. Not in fullscreen,
  * which takes the player out of the page.
  */
 function Popups({ comments }: { comments: ChatComment[] }) {
@@ -232,19 +229,36 @@ function Popups({ comments }: { comments: ChatComment[] }) {
     <ol
       aria-hidden="true"
       style={{ "--popup-ms": `${POPUP_MS}ms` } as CSSProperties}
-      className="pointer-events-none absolute inset-x-0 bottom-0 px-2 pb-12 sm:px-3 sm:pb-14"
+      className="pointer-events-none absolute inset-x-0 top-0 bottom-12 sm:bottom-14"
     >
-      {comments.map((comment) => (
-        <li key={comment.id} className="grid animate-popup">
-          <div className="min-h-0 overflow-hidden">
-            <p className="mt-1.5 line-clamp-2 w-fit max-w-[85%] rounded-2xl bg-black/65 px-3 py-1 font-raleway text-xs text-white sm:mt-2 sm:max-w-[70%] sm:text-sm">
+      {comments.map((comment) => {
+        const x = startX(comment.id);
+        return (
+          <li
+            key={comment.id}
+            // `translate` pulls a bubble back by the same share of its own
+            // width, so one starting at the right edge stays on the video.
+            style={{ left: `${x}%`, translate: `-${x}% 0` }}
+            className="absolute inset-y-0 flex w-max items-end animate-popup-rise"
+          >
+            <p className="line-clamp-2 max-w-[min(18rem,60vw)] rounded-2xl bg-black/65 px-3 py-1 font-raleway text-xs text-white animate-popup-sway sm:text-sm">
               <span className="font-semibold">{comment.name}</span> {comment.body}
             </p>
-          </div>
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ol>
   );
+}
+
+/**
+ * Where along the bottom a comment takes off, as a percentage: scattered,
+ * but read off its id, so it's the same on every render rather than jumping
+ * sideways each time the page polls. Kept off the very edges, where the
+ * sway would push it out of the frame.
+ */
+function startX(id: string) {
+  return 6 + (parseInt(id.slice(0, 6), 16) / 0xffffff) * 88;
 }
 
 function Soon() {

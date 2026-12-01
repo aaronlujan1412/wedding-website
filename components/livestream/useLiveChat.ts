@@ -11,15 +11,27 @@ import type { Chat, ChatComment } from "./chat";
 
 const POLL_MS = 4_000;
 
-/** How long a comment floats over the video. */
+/** How long a comment takes to float up the video. */
 export const POPUP_MS = 7_000;
+
+/** More than this in the air at once and the vows are behind a wall of text. */
+export const POPUPS_AT_ONCE = 3;
+
+/**
+ * Comments that arrive together take off this far apart, so a burst ("THE
+ * KISS!!") rises one after another instead of piling up on the bottom edge,
+ * and the next leaves just as the oldest fades out the top.
+ */
+const LAUNCH_GAP_MS = POPUP_MS / POPUPS_AT_ONCE;
+
+/** A comment that would wait longer than this to take off doesn't float: a flood of them is still in the panel. */
+const QUEUE_MS = POPUP_MS * 2;
 
 /**
  * The comments, for the panel, the pop-ups over the video and the
- * coordinator's desk. Asks
- * every few seconds while the tab is on screen: the site has no Realtime,
- * for the same reason the honeymoon board doesn't. Each action returns an
- * error to show, or null.
+ * coordinator's desk. Asks every few seconds while the tab is on screen:
+ * the site has no Realtime, for the same reason the honeymoon board
+ * doesn't. Each action returns an error to show, or null.
  */
 export function useLiveChat(initial: Chat | null) {
   const [chat, setChat] = useState(initial);
@@ -32,6 +44,8 @@ export function useLiveChat(initial: Chat | null) {
   const primed = useRef(initial !== null);
   /** Bumped by every write, so a poll that left before one is dropped. */
   const writes = useRef(0);
+  /** The earliest the next comment may take off. */
+  const nextLaunch = useRef(0);
 
   const receive = useCallback((next: Chat) => {
     const fresh = next.comments.filter((c) => !known.current.has(c.id));
@@ -40,13 +54,19 @@ export function useLiveChat(initial: Chat | null) {
 
     const news = primed.current ? fresh : [];
     primed.current = true;
-    if (news.length === 0) return;
-    setArrivals((current) => [...current, ...news]);
-    const ids = new Set(news.map((c) => c.id));
-    setTimeout(
-      () => setArrivals((current) => current.filter((c) => !ids.has(c.id))),
-      POPUP_MS,
-    );
+    for (const comment of news) {
+      const now = Date.now();
+      const launch = Math.max(now, nextLaunch.current);
+      if (launch - now > QUEUE_MS) break;
+      nextLaunch.current = launch + LAUNCH_GAP_MS;
+      setTimeout(() => {
+        setArrivals((current) => [...current, comment]);
+        setTimeout(
+          () => setArrivals((current) => current.filter((c) => c.id !== comment.id)),
+          POPUP_MS,
+        );
+      }, launch - now);
+    }
   }, []);
 
   useEffect(() => {
