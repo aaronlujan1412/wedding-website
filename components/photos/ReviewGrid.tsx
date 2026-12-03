@@ -14,6 +14,7 @@ import {
 } from "@/app/actions/photo-review";
 import { usePhotoUpload } from "./usePhotoUpload";
 import { UploadQueue } from "./UploadQueue";
+import { UploadProgress } from "./UploadProgress";
 
 export type ReviewPhoto = {
   id: string;
@@ -62,13 +63,12 @@ export function ReviewGrid({ photos }: { photos: ReviewPhoto[] }) {
  * because reviewing your own upload the moment after making it is theatre.
  */
 function HostUpload() {
-  const { queue, busy, archiving, inputRef, handleFiles, done } =
-    usePhotoUpload({
-      upload: uploadHostPhoto,
-      createOriginalUpload: createHostOriginalUpload,
-      confirmOriginalAtHome: confirmHostOriginalAtHome,
-      attachOriginal: attachHostOriginal,
-    });
+  const { queue, progress, inputRef, handleFiles, done } = usePhotoUpload({
+    upload: uploadHostPhoto,
+    createOriginalUpload: createHostOriginalUpload,
+    confirmOriginalAtHome: confirmHostOriginalAtHome,
+    attachOriginal: attachHostOriginal,
+  });
 
   return (
     <div className="mb-10 rounded-lg border border-border bg-card p-6 text-center">
@@ -88,10 +88,10 @@ function HostUpload() {
 
       <Button
         className="mt-4"
-        disabled={busy}
+        disabled={progress !== null}
         onClick={() => inputRef.current?.click()}
       >
-        {busy ? (
+        {progress ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
             Uploading…
@@ -105,18 +105,13 @@ function HostUpload() {
       </Button>
 
       <div className="mx-auto max-w-md">
+        {progress && <UploadProgress progress={progress} />}
         <UploadQueue items={queue} />
       </div>
 
-      {done > 0 && !busy && (
+      {done > 0 && !progress && (
         <p className="mt-3 font-garamond text-lg text-primary">
           {done === 1 ? "Up it goes." : `All ${done} are up.`}
-        </p>
-      )}
-
-      {archiving && (
-        <p className="mt-2 font-raleway text-xs text-muted-foreground">
-          Tucking away full-size copies.
         </p>
       )}
     </div>

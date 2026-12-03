@@ -16,6 +16,7 @@ import type { GroupOption } from "@/components/rsvp/types";
 import type { PhotoSession } from "./types";
 import { usePhotoUpload } from "./usePhotoUpload";
 import { UploadQueue } from "./UploadQueue";
+import { UploadProgress } from "./UploadProgress";
 import {
   attachOriginal,
   confirmOriginalAtHome,
@@ -147,13 +148,12 @@ function Uploader({
   group: PhotoSession;
   onSignOut: () => void;
 }) {
-  const { queue, busy, archiving, inputRef, handleFiles, done } =
-    usePhotoUpload({
-      upload: uploadGuestPhoto,
-      createOriginalUpload,
-      confirmOriginalAtHome,
-      attachOriginal,
-    });
+  const { queue, progress, inputRef, handleFiles, done } = usePhotoUpload({
+    upload: uploadGuestPhoto,
+    createOriginalUpload,
+    confirmOriginalAtHome,
+    attachOriginal,
+  });
 
   return (
     <div className="mx-auto max-w-md text-center">
@@ -177,10 +177,10 @@ function Uploader({
       <Button
         className="mt-5"
         size="lg"
-        disabled={busy}
+        disabled={progress !== null}
         onClick={() => inputRef.current?.click()}
       >
-        {busy ? (
+        {progress ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
             Uploading…
@@ -193,18 +193,13 @@ function Uploader({
         )}
       </Button>
 
+      {progress && <UploadProgress progress={progress} />}
+
       <UploadQueue items={queue} />
 
-      {done > 0 && !busy && (
+      {done > 0 && !progress && (
         <p className="mt-4 font-garamond text-lg text-primary">
           {done === 1 ? "Got it. Thank you!" : `Got all ${done}. Thank you!`}
-        </p>
-      )}
-
-      {archiving && (
-        <p className="mt-2 font-raleway text-xs text-muted-foreground">
-          Tucking away full-size copies. Feel free to close this — your photos
-          are already saved.
         </p>
       )}
 
