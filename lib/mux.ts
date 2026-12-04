@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { CopyStatus, StreamSnapshot } from "@/components/livestream/stream";
+import { mux, MuxError, publicId, type PlaybackId } from "./mux-api";
 
 /**
  * The ceremony's live stream, read straight from Mux's API.
@@ -9,14 +10,9 @@ import type { CopyStatus, StreamSnapshot } from "@/components/livestream/stream"
  * password to broadcast as the wedding. Nothing in this file returns Mux's
  * objects: every read is narrowed to a `StreamSnapshot` before it leaves.
  *
- * Needs MUX_TOKEN_ID and MUX_TOKEN_SECRET (an access token with Mux Video
- * read and write) and MUX_LIVE_STREAM_ID, which `scripts/mux-setup.mjs`
- * prints when it creates the stream.
+ * Needs MUX_LIVE_STREAM_ID, which `scripts/mux-setup.mjs` prints when it
+ * creates the stream, on top of the token `mux-api.ts` needs.
  */
-
-const API = "https://api.mux.com/video/v1";
-
-type PlaybackId = { id: string; policy: string };
 
 type LiveStream = {
   status: "idle" | "active" | "disabled";
@@ -42,47 +38,10 @@ type Asset = {
   recording_times?: { started_at: string; duration: number; type: string }[];
 };
 
-class MuxError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-  }
-}
-
-async function mux<T>(path: string, init?: RequestInit): Promise<T> {
-  const id = process.env.MUX_TOKEN_ID;
-  const secret = process.env.MUX_TOKEN_SECRET;
-  if (!id || !secret) {
-    throw new Error("MUX_TOKEN_ID and MUX_TOKEN_SECRET aren't set");
-  }
-
-  const response = await fetch(`${API}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Basic ${btoa(`${id}:${secret}`)}`,
-      "Content-Type": "application/json",
-    },
-    cache: "no-store",
-  });
-  if (!response.ok) {
-    throw new MuxError(
-      `Mux answered ${response.status} to ${init?.method ?? "GET"} ${path}`,
-      response.status,
-    );
-  }
-  return ((await response.json()) as { data: T }).data;
-}
-
 function streamPath() {
   const id = process.env.MUX_LIVE_STREAM_ID;
   if (!id) throw new Error("MUX_LIVE_STREAM_ID isn't set");
   return `/live-streams/${id}`;
-}
-
-function publicId(ids: PlaybackId[] | undefined) {
-  return ids?.find((p) => p.policy === "public")?.id ?? null;
 }
 
 async function fetchSnapshot(): Promise<StreamSnapshot> {
