@@ -2,31 +2,44 @@
 
 import { useState, useTransition } from "react";
 import Image from "next/image";
-import { Camera, Eye, EyeOff, Loader2, Trash2 } from "lucide-react";
+import { Camera, Eye, EyeOff, Loader2, Play, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   attachHostOriginal,
+  checkHostVideos,
   confirmHostOriginalAtHome,
   createHostOriginalUpload,
   deletePhoto,
+  deleteVideo,
+  openHostVideoStream,
   setPhotoHidden,
+  setVideoHidden,
+  startHostVideo,
   uploadHostPhoto,
 } from "@/app/actions/photo-review";
 import { usePhotoUpload } from "./usePhotoUpload";
 import { UploadQueue } from "./UploadQueue";
 import { UploadProgress } from "./UploadProgress";
+import { posterUrl, runningTime } from "./video";
 
-export type ReviewPhoto = {
+type Shared = {
   id: string;
-  src: string;
-  width: number;
-  height: number;
   hidden: boolean;
   createdAt: string;
   groupName: string;
 };
 
-export function ReviewGrid({ photos }: { photos: ReviewPhoto[] }) {
+export type ReviewItem =
+  | (Shared & { kind: "photo"; src: string; width: number; height: number })
+  | (Shared & {
+      kind: "video";
+      /** Null while Mux is still making it playable. */
+      playbackId: string | null;
+      duration: number;
+      originalAtHome: boolean;
+    });
+
+export function ReviewGrid({ photos }: { photos: ReviewItem[] }) {
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -49,8 +62,8 @@ export function ReviewGrid({ photos }: { photos: ReviewPhoto[] }) {
         </section>
       ) : (
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          {photos.map((photo) => (
-            <ReviewTile key={photo.id} photo={photo} onError={setError} />
+          {photos.map((item) => (
+            <ReviewTile key={item.id} item={item} onError={setError} />
           ))}
         </ul>
       )}
@@ -64,10 +77,17 @@ export function ReviewGrid({ photos }: { photos: ReviewPhoto[] }) {
  */
 function HostUpload() {
   const { queue, progress, inputRef, handleFiles, done } = usePhotoUpload({
-    upload: uploadHostPhoto,
-    createOriginalUpload: createHostOriginalUpload,
-    confirmOriginalAtHome: confirmHostOriginalAtHome,
-    attachOriginal: attachHostOriginal,
+    photos: {
+      upload: uploadHostPhoto,
+      createOriginalUpload: createHostOriginalUpload,
+      confirmOriginalAtHome: confirmHostOriginalAtHome,
+      attachOriginal: attachHostOriginal,
+    },
+    videos: {
+      start: startHostVideo,
+      openStream: openHostVideoStream,
+      check: checkHostVideos,
+    },
   });
 
   return (
@@ -80,7 +100,7 @@ function HostUpload() {
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept="image/*,video/*"
         multiple
         className="sr-only"
         onChange={(e) => handleFiles(e.target.files)}
@@ -99,7 +119,7 @@ function HostUpload() {
         ) : (
           <>
             <Camera className="h-4 w-4" strokeWidth={1.5} />
-            Choose photos
+            Choose photos &amp; videos
           </>
         )}
       </Button>
@@ -119,10 +139,10 @@ function HostUpload() {
 }
 
 function ReviewTile({
-  photo,
+  item,
   onError,
 }: {
-  photo: ReviewPhoto;
+  item: ReviewItem;
   onError: (message: string | null) => void;
 }) {
   const [pending, startTransition] = useTransition();
@@ -137,36 +157,52 @@ function ReviewTile({
 
   return (
     <li className={pending ? "opacity-50" : undefined}>
-      <div className="overflow-hidden rounded-md border border-border bg-card">
-        <Image
-          src={photo.src}
-          alt={`Posted by ${photo.groupName}`}
-          width={photo.width}
-          height={photo.height}
-          sizes="(max-width: 640px) 50vw, 33vw"
-          className={`aspect-square w-full object-cover ${
-            photo.hidden ? "grayscale opacity-40" : ""
-          }`}
-        />
+      <div className="relative overflow-hidden rounded-md border border-border bg-card">
+        {item.kind === "photo" ? (
+          <Image
+            src={item.src}
+            alt={`Posted by ${item.groupName}`}
+            width={item.width}
+            height={item.height}
+            sizes="(max-width: 640px) 50vw, 33vw"
+            className={`aspect-square w-full object-cover ${
+              item.hidden ? "grayscale opacity-40" : ""
+            }`}
+          />
+        ) : (
+          <VideoThumb video={item} />
+        )}
       </div>
 
       <div className="mt-2 flex items-baseline justify-between gap-2">
         <span className="min-w-0 truncate font-garamond text-base text-foreground">
-          {photo.groupName}
+          {item.groupName}
         </span>
         <span className="shrink-0 font-mono text-[0.65rem] tabular-nums text-muted-foreground">
-          {new Date(photo.createdAt).toLocaleDateString()}
+          {new Date(item.createdAt).toLocaleDateString()}
         </span>
       </div>
+
+      {item.kind === "video" && !item.originalAtHome && (
+        <p className="mt-1 font-raleway text-xs text-pending">
+          No original at home — Mux has the best copy
+        </p>
+      )}
 
       <div className="mt-1 flex gap-3">
         <button
           type="button"
           disabled={pending}
-          onClick={() => run(() => setPhotoHidden(photo.id, !photo.hidden))}
+          onClick={() =>
+            run(() =>
+              item.kind === "video"
+                ? setVideoHidden(item.id, !item.hidden)
+                : setPhotoHidden(item.id, !item.hidden),
+            )
+          }
           className="inline-flex items-center gap-1 font-raleway text-xs text-muted-foreground underline-offset-4 hover:text-primary hover:underline disabled:opacity-50"
         >
-          {photo.hidden ? (
+          {item.hidden ? (
             <>
               <Eye className="h-3.5 w-3.5" strokeWidth={1.5} /> Show
             </>
@@ -181,10 +217,14 @@ function ReviewTile({
           type="button"
           disabled={pending}
           onClick={() => {
-            if (!confirm("Delete this photo for good? This can't be undone.")) {
-              return;
-            }
-            run(() => deletePhoto(photo.id));
+            const message =
+              item.kind === "video"
+                ? "Take this video off the site for good? The original on the home server is kept."
+                : "Delete this photo for good? This can't be undone.";
+            if (!confirm(message)) return;
+            run(() =>
+              item.kind === "video" ? deleteVideo(item.id) : deletePhoto(item.id),
+            );
           }}
           className="inline-flex items-center gap-1 font-raleway text-xs text-muted-foreground underline-offset-4 hover:text-destructive hover:underline disabled:opacity-50"
         >
@@ -192,5 +232,41 @@ function ReviewTile({
         </button>
       </div>
     </li>
+  );
+}
+
+function VideoThumb({
+  video,
+}: {
+  video: Extract<ReviewItem, { kind: "video" }>;
+}) {
+  if (video.playbackId === null) {
+    return (
+      <div className="grid aspect-square w-full place-items-center bg-muted">
+        <span className="flex items-center gap-1.5 font-raleway text-xs text-muted-foreground">
+          <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+          Mux is on it
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <Image
+        unoptimized
+        src={posterUrl(video.playbackId, 400)}
+        alt={`Video posted by ${video.groupName}`}
+        width={400}
+        height={400}
+        className={`aspect-square w-full object-cover ${
+          video.hidden ? "grayscale opacity-40" : ""
+        }`}
+      />
+      <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-sm bg-black/65 px-1.5 py-0.5 font-mono text-[0.65rem] tabular-nums text-white">
+        <Play className="h-3 w-3 fill-current" strokeWidth={1.5} aria-hidden="true" />
+        {runningTime(video.duration)}
+      </span>
+    </>
   );
 }

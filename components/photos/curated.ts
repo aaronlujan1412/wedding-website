@@ -1,7 +1,6 @@
 import type { GalleryPhoto } from "./types";
 
-/** Our own photos, shown until the shared album has something in it. */
-export const curatedPhotos: GalleryPhoto[] = [
+const ours: Omit<GalleryPhoto, "kind">[] = [
   {
     src: "/media/RavenAndBeastboy.jpg",
     width: 436,
@@ -63,3 +62,9 @@ export const curatedPhotos: GalleryPhoto[] = [
     alt: "Savea's engagement ring",
   },
 ];
+
+/** Our own photos, shown until the shared album has something in it. */
+export const curatedPhotos: GalleryPhoto[] = ours.map((photo) => ({
+  kind: "photo",
+  ...photo,
+}));

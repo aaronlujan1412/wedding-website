@@ -12,7 +12,13 @@ export function UploadQueue({ items }: { items: QueueItem[] }) {
           <span className="min-w-0 flex-1">
             <span className="block truncate text-foreground/80">{item.name}</span>
             {item.message && (
-              <span className="block text-xs text-destructive">{item.message}</span>
+              <span
+                className={`block text-xs ${
+                  item.status === "error" ? "text-destructive" : "text-muted-foreground"
+                }`}
+              >
+                {item.message}
+              </span>
             )}
           </span>
         </li>

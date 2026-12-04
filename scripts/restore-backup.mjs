@@ -44,6 +44,7 @@ const ORDER = [
   "guests",
   "seating_tables",
   "guest_photos",
+  "guest_videos",
   "faq",
   // Parent of everything below it. Rows go in in this order and come out in
   // reverse, so the trip exists before its children and outlives them.

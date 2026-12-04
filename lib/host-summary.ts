@@ -10,12 +10,21 @@ import { supabase } from "./supabase";
  * stays cheap even once the album fills up.
  */
 export async function getHostSummary() {
-  const [photos, hidden, awaiting] = await Promise.all([
+  // Videos count once Mux has them, which is when they show on the review page.
+  const videos = () =>
+    supabase
+      .from("guest_videos")
+      .select("*", { count: "exact", head: true })
+      .in("status", ["processing", "ready"]);
+
+  const [photos, hidden, clips, hiddenClips, awaiting] = await Promise.all([
     supabase.from("guest_photos").select("*", { count: "exact", head: true }),
     supabase
       .from("guest_photos")
       .select("*", { count: "exact", head: true })
       .eq("hidden", true),
+    videos(),
+    videos().eq("hidden", true),
     supabase
       .from("guests")
       .select("*", { count: "exact", head: true })
@@ -23,8 +32,8 @@ export async function getHostSummary() {
   ]);
 
   return {
-    photos: photos.count ?? 0,
-    hiddenPhotos: hidden.count ?? 0,
+    photos: (photos.count ?? 0) + (clips.count ?? 0),
+    hiddenPhotos: (hidden.count ?? 0) + (hiddenClips.count ?? 0),
     awaitingReply: awaiting.count ?? 0,
     honeymoon: await getHoneymoonCounts(),
   };

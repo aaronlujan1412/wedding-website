@@ -2,8 +2,8 @@ import { useId } from "react";
 import type { BatchProgress } from "./usePhotoUpload";
 
 /**
- * One bar for the whole batch, web copies and full-size copies both, so the
- * only thing anyone needs to know is to wait until it's full. The old note
+ * One bar for the whole batch — web copies, full-size copies and videos — so
+ * the only thing anyone needs to know is to wait until it's full. The old note
  * told guests they could close the page while the full-size copies were still
  * going, and closing it is exactly what loses them.
  */
@@ -11,10 +11,7 @@ export function UploadProgress({ progress }: { progress: BatchProgress }) {
   const labelId = useId();
   const percent = Math.round(progress.fraction * 100);
 
-  const label =
-    progress.stage === "adding"
-      ? `Adding photo ${Math.min(progress.added + 1, progress.photos)} of ${progress.photos}`
-      : `Tucking away full-size copies… ${percent}%`;
+  const label = labelFor(progress, percent);
 
   return (
     <div className="mt-5 text-left">
@@ -39,4 +36,17 @@ export function UploadProgress({ progress }: { progress: BatchProgress }) {
       </p>
     </div>
   );
+}
+
+function labelFor(progress: BatchProgress, percent: number) {
+  switch (progress.stage) {
+    case "photos":
+      return `Adding photo ${Math.min(progress.added + 1, progress.photos)} of ${progress.photos}`;
+    case "originals":
+      return `Tucking away full-size copies… ${percent}%`;
+    case "videos":
+      return progress.videos === 1
+        ? `Sending your video… ${percent}%`
+        : `Sending video ${Math.min(progress.sent + 1, progress.videos)} of ${progress.videos}… ${percent}%`;
+  }
 }

@@ -506,6 +506,56 @@ export type Database = {
           },
         ]
       }
+      guest_videos: {
+        Row: {
+          aspect_ratio: string | null
+          created_at: string
+          duration_seconds: number | null
+          group_id: number | null
+          hidden: boolean
+          id: string
+          mux_asset_id: string | null
+          mux_upload_id: string | null
+          original_at_home: boolean
+          playback_id: string | null
+          status: Database["public"]["Enums"]["guest_video_status"]
+        }
+        Insert: {
+          aspect_ratio?: string | null
+          created_at?: string
+          duration_seconds?: number | null
+          group_id?: number | null
+          hidden?: boolean
+          id?: string
+          mux_asset_id?: string | null
+          mux_upload_id?: string | null
+          original_at_home?: boolean
+          playback_id?: string | null
+          status?: Database["public"]["Enums"]["guest_video_status"]
+        }
+        Update: {
+          aspect_ratio?: string | null
+          created_at?: string
+          duration_seconds?: number | null
+          group_id?: number | null
+          hidden?: boolean
+          id?: string
+          mux_asset_id?: string | null
+          mux_upload_id?: string | null
+          original_at_home?: boolean
+          playback_id?: string | null
+          status?: Database["public"]["Enums"]["guest_video_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guest_videos_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "guest_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guests: {
         Row: {
           attending: boolean | null
@@ -2553,6 +2603,7 @@ export type Database = {
     }
     Enums: {
       dietary: "restriction" | "preference" | "none"
+      guest_video_status: "uploading" | "processing" | "ready" | "failed"
       table_shape: "round" | "rectangular" | "square"
       trip_booking_status: "idea" | "to_book" | "booked" | "in_hand"
       trip_bout_outcome:
@@ -2722,6 +2773,7 @@ export const Constants = {
   public: {
     Enums: {
       dietary: ["restriction", "preference", "none"],
+      guest_video_status: ["uploading", "processing", "ready", "failed"],
       table_shape: ["round", "rectangular", "square"],
       trip_booking_status: ["idea", "to_book", "booked", "in_hand"],
       trip_bout_outcome: [

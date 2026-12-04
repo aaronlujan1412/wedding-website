@@ -17,6 +17,8 @@ export const BACKUP_TABLES = [
   "guests",
   "seating_tables",
   "guest_photos",
+  // Rows only, like guest_photos: the videos are on Mux and the home server.
+  "guest_videos",
   "faq",
   // The trip comes first on restore: everything below it carries a trip_id and
   // the foreign key will not accept the children before the parent exists.

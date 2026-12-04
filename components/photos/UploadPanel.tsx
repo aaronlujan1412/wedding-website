@@ -19,8 +19,11 @@ import { UploadQueue } from "./UploadQueue";
 import { UploadProgress } from "./UploadProgress";
 import {
   attachOriginal,
+  checkGuestVideos,
   confirmOriginalAtHome,
   createOriginalUpload,
+  openGuestVideoStream,
+  startGuestVideo,
   uploadGuestPhoto,
   verifyGuestForPhotos,
   signOutOfPhotos,
@@ -83,7 +86,7 @@ function Verify({
         aria-hidden="true"
       />
       <p className="mt-3 font-garamond text-xl text-foreground">
-        Got photos? Add them here.
+        Got photos or videos? Add them here.
       </p>
       <p className="mt-2 font-raleway text-sm text-muted-foreground">
         No account, no app. Just tell us who you are — the same way you RSVP&apos;d.
@@ -149,10 +152,17 @@ function Uploader({
   onSignOut: () => void;
 }) {
   const { queue, progress, inputRef, handleFiles, done } = usePhotoUpload({
-    upload: uploadGuestPhoto,
-    createOriginalUpload,
-    confirmOriginalAtHome,
-    attachOriginal,
+    photos: {
+      upload: uploadGuestPhoto,
+      createOriginalUpload,
+      confirmOriginalAtHome,
+      attachOriginal,
+    },
+    videos: {
+      start: startGuestVideo,
+      openStream: openGuestVideoStream,
+      check: checkGuestVideos,
+    },
   });
 
   return (
@@ -161,14 +171,14 @@ function Uploader({
         Posting as <span className="text-primary">{group.name}</span>
       </p>
       <p className="mt-2 font-raleway text-sm text-muted-foreground">
-        Pick as many as you like. We shrink them for the web and strip location
-        data before anything is saved.
+        Photos and videos, as many as you like. What shows up here is shrunk
+        for the web, with no location data in it.
       </p>
 
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept="image/*,video/*"
         multiple
         className="sr-only"
         onChange={(e) => handleFiles(e.target.files)}
@@ -188,7 +198,7 @@ function Uploader({
         ) : (
           <>
             <Camera className="h-4 w-4" strokeWidth={1.5} />
-            Choose photos
+            Choose photos &amp; videos
           </>
         )}
       </Button>

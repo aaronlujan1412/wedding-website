@@ -1,6 +1,6 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { supabase } from "@/lib/supabase";
 import {
@@ -10,6 +10,7 @@ import {
   readGuestToken,
 } from "@/lib/guest-session";
 import { saveOriginal, saveWebPhoto } from "@/lib/photo-storage";
+import { checkVideos, openVideoStream, startVideo } from "@/lib/video-storage";
 import { createUploadTicket } from "@/lib/upload-ticket";
 import {
   checkVerificationLimit,
@@ -21,6 +22,8 @@ async function currentGroupId() {
   const store = await cookies();
   return readGuestToken(store.get(GUEST_COOKIE)?.value);
 }
+
+const SESSION_EXPIRED = "Your session expired — please verify again.";
 
 /**
  * The same last-four-of-phone check the RSVP flow runs, narrowed to the single
@@ -80,9 +83,7 @@ export async function signOutOfPhotos() {
  */
 export async function uploadGuestPhoto(formData: FormData) {
   const groupId = await currentGroupId();
-  if (groupId === null) {
-    return { data: null, error: "Your session expired — please verify again." };
-  }
+  if (groupId === null) return { data: null, error: SESSION_EXPIRED };
 
   const result = await saveWebPhoto(groupId, formData);
   if (result.data) revalidatePath("/photos");
@@ -162,4 +163,35 @@ export async function attachOriginal(photoId: string, formData: FormData) {
 
   await saveOriginal(photo.id, photo.storage_path, formData);
   return { data: true, error: null };
+}
+
+/**
+ * Starts one video: a row for it, and a ticket to send the untouched file to
+ * the home server. Videos skip Supabase Storage entirely — see
+ * `lib/video-storage.ts` for the two passes.
+ */
+export async function startGuestVideo() {
+  const groupId = await currentGroupId();
+  if (groupId === null) return { data: null, error: SESSION_EXPIRED };
+  return startVideo(groupId);
+}
+
+/** The Mux upload URL for a video this household started. */
+export async function openGuestVideoStream(id: string, originalAtHome: boolean) {
+  const groupId = await currentGroupId();
+  if (groupId === null) return { data: null, error: SESSION_EXPIRED };
+
+  // Next has already refused a server action whose Origin isn't this site,
+  // so this is the page's own origin, which is what Mux signs the URL for.
+  const origin = (await headers()).get("origin");
+  if (!origin) return { data: null, error: "That video didn't go through. Try again?" };
+
+  return openVideoStream(groupId, id, originalAtHome, origin);
+}
+
+/** Where this household's videos have got to, for the page to wait on. */
+export async function checkGuestVideos(ids: string[]) {
+  const groupId = await currentGroupId();
+  if (groupId === null) return { data: null, error: SESSION_EXPIRED };
+  return checkVideos(groupId, ids);
 }

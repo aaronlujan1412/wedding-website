@@ -1,12 +1,18 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { supabase } from "@/lib/supabase";
 import { HOST_COOKIE, isValidSessionToken } from "@/lib/admin-session";
 import { PHOTO_BUCKET } from "@/lib/photo-config";
 import { saveOriginal, saveWebPhoto } from "@/lib/photo-storage";
 import { createUploadTicket } from "@/lib/upload-ticket";
+import {
+  checkVideos,
+  openVideoStream,
+  removeVideo,
+  startVideo,
+} from "@/lib/video-storage";
 
 async function isHost() {
   const store = await cookies();
@@ -120,4 +126,51 @@ export async function confirmHostOriginalAtHome(photoId: string) {
     .is("group_id", null);
 
   return { data: true, error: null };
+}
+
+export async function setVideoHidden(id: string, hidden: boolean) {
+  if (!(await isHost())) return DENIED;
+
+  const { error } = await supabase
+    .from("guest_videos")
+    .update({ hidden })
+    .eq("id", id);
+
+  if (error) return { data: null, error: error.message };
+
+  revalidatePath("/photos");
+  revalidatePath("/photo-review");
+  return { data: true, error: null };
+}
+
+/** Off Mux and off the site. The original on the home server is kept. */
+export async function deleteVideo(id: string) {
+  if (!(await isHost())) return DENIED;
+
+  const result = await removeVideo(id);
+  if (result.data) {
+    revalidatePath("/photos");
+    revalidatePath("/photo-review");
+  }
+  return result;
+}
+
+/** Host counterparts to the guest video actions; videos with no group_id. */
+export async function startHostVideo() {
+  if (!(await isHost())) return DENIED;
+  return startVideo(null);
+}
+
+export async function openHostVideoStream(id: string, originalAtHome: boolean) {
+  if (!(await isHost())) return DENIED;
+
+  const origin = (await headers()).get("origin");
+  if (!origin) return { data: null, error: "That video didn't go through. Try again?" };
+
+  return openVideoStream(null, id, originalAtHome, origin);
+}
+
+export async function checkHostVideos(ids: string[]) {
+  if (!(await isHost())) return DENIED;
+  return checkVideos(null, ids);
 }

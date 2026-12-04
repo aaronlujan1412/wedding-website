@@ -47,7 +47,7 @@ export default async function PhotosPage() {
 
       <section>
         <SectionHeader eyebrow={text.eyebrow} title={text.title} />
-        <PhotoGrid photos={gallery.photos} />
+        <PhotoGrid items={gallery.items} />
       </section>
     </main>
   );
