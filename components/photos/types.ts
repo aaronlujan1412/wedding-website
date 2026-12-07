@@ -2,7 +2,10 @@ import type { Database } from "@/lib/database.types";
 
 export type GalleryPhoto = {
   kind: "photo";
+  /** The web copy, opened in the lightbox. */
   src: string;
+  /** What the grid's tile shows: a small copy, or `src` when there's none. */
+  thumb: string;
   /** Intrinsic dimensions — next/image only uses these as an aspect ratio. */
   width: number;
   height: number;

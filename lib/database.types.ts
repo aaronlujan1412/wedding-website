@@ -470,6 +470,7 @@ export type Database = {
           original_at_home: boolean
           original_path: string | null
           storage_path: string
+          thumb_path: string | null
           width: number
         }
         Insert: {
@@ -482,6 +483,7 @@ export type Database = {
           original_at_home?: boolean
           original_path?: string | null
           storage_path: string
+          thumb_path?: string | null
           width: number
         }
         Update: {
@@ -494,6 +496,7 @@ export type Database = {
           original_at_home?: boolean
           original_path?: string | null
           storage_path?: string
+          thumb_path?: string | null
           width?: number
         }
         Relationships: [

@@ -3,10 +3,12 @@ import "server-only";
 import { supabase } from "./supabase";
 import {
   MAX_ORIGINAL_BYTES,
+  MAX_THUMB_BYTES,
   MAX_UPLOAD_BYTES,
   ORIGINALS_BUCKET,
   PHOTO_BUCKET,
   UPLOAD_EXTENSIONS,
+  thumbPathFor,
 } from "./photo-config";
 
 /**
@@ -52,20 +54,47 @@ export async function saveWebPhoto(
     return { data: null, error: "That upload didn't go through. Try again?" };
   }
 
+  const thumbPath = await saveThumb(formData.get("thumb"), storagePath);
+
   const { data, error } = await supabase
     .from("guest_photos")
-    .insert({ group_id: groupId, storage_path: storagePath, width, height })
+    .insert({
+      group_id: groupId,
+      storage_path: storagePath,
+      thumb_path: thumbPath,
+      width,
+      height,
+    })
     .select("id")
     .single();
 
   if (error) {
     // Never strand an object in the bucket with no row pointing at it —
     // nothing would ever list it again, and it still bills for storage.
-    await supabase.storage.from(PHOTO_BUCKET).remove([storagePath]);
+    await supabase.storage
+      .from(PHOTO_BUCKET)
+      .remove(thumbPath ? [storagePath, thumbPath] : [storagePath]);
     return { data: null, error: "That upload didn't go through. Try again?" };
   }
 
   return { data, error: null };
+}
+
+/**
+ * The grid's copy, beside the web copy. Returns its path, or null for no
+ * thumbnail, which is never a reason to turn the photo away: the grid shows
+ * the web copy instead, and `scripts/backfill-thumbnails.mjs` can make one.
+ */
+async function saveThumb(thumb: FormDataEntryValue | null, storagePath: string) {
+  if (!(thumb instanceof File)) return null;
+  if (thumb.type !== "image/jpeg" || thumb.size > MAX_THUMB_BYTES) return null;
+
+  const path = thumbPathFor(storagePath);
+  const { error } = await supabase.storage
+    .from(PHOTO_BUCKET)
+    .upload(path, thumb, { contentType: "image/jpeg", upsert: false });
+
+  return error ? null : path;
 }
 
 /** Anything the browser can produce; these are archived, never rendered. */

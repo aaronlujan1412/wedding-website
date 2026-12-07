@@ -240,6 +240,7 @@ export function usePhotoUpload(actions: AlbumActions) {
 
         const body = new FormData();
         body.set("file", prepared.file);
+        if (prepared.thumb) body.set("thumb", prepared.thumb);
         body.set("width", String(prepared.width));
         body.set("height", String(prepared.height));
 

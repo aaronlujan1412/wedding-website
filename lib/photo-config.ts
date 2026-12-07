@@ -23,6 +23,26 @@ export const MAX_EDGE_PX = 2048;
 export const JPEG_QUALITY = 0.82;
 
 /**
+ * Shortest edge of a photo's grid thumbnail. Tiles are square crops no wider
+ * than ~200 CSS px, so this stays sharp on a 3x phone screen at ~60 KB, where
+ * the web copy is ~450 KB. Images are served as they are (no optimizer), so
+ * without this the grid would download every web copy.
+ *
+ * This, THUMB_QUALITY and thumbPathFor are mirrored in
+ * scripts/backfill-thumbnails.mjs.
+ */
+export const THUMB_EDGE_PX = 600;
+
+export const THUMB_QUALITY = 0.75;
+
+/** A 600px JPEG comes in far under this; anything bigger is a resize gone wrong. */
+export const MAX_THUMB_BYTES = 512 * 1024;
+
+/** Beside its web copy in the bucket, so the pair is obvious. */
+export const thumbPathFor = (storagePath: string) =>
+  storagePath.replace(/\.[^.]+$/, ".thumb.jpg");
+
+/**
  * The home server's upload receiver, e.g.
  * "https://weddingphotos.tail9cdc9c.ts.net". Empty disables the direct path
  * entirely and every original falls back to Supabase.

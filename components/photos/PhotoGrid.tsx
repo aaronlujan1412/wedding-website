@@ -109,7 +109,7 @@ export function PhotoGrid({ items }: { items: GalleryItem[] }) {
 function PhotoTile({ photo }: { photo: GalleryPhoto }) {
   return (
     <Image
-      src={photo.src}
+      src={photo.thumb}
       alt={photo.alt}
       width={photo.width}
       height={photo.height}

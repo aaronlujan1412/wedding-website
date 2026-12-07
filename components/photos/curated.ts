@@ -1,6 +1,7 @@
 import type { GalleryPhoto } from "./types";
 
-const ours: Omit<GalleryPhoto, "kind">[] = [
+// Already web-sized in public/media, so each tile shows the photo itself.
+const ours: Omit<GalleryPhoto, "kind" | "thumb">[] = [
   {
     src: "/media/RavenAndBeastboy.jpg",
     width: 436,
@@ -65,6 +66,7 @@ const ours: Omit<GalleryPhoto, "kind">[] = [
 
 /** Our own photos, shown until the shared album has something in it. */
 export const curatedPhotos: GalleryPhoto[] = ours.map((photo) => ({
+  thumb: photo.src,
   kind: "photo",
   ...photo,
 }));

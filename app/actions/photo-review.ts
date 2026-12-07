@@ -42,7 +42,7 @@ export async function deletePhoto(id: string) {
   // Read the path back before the row goes, or the object is unreachable.
   const { data: row, error: readError } = await supabase
     .from("guest_photos")
-    .select("storage_path")
+    .select("storage_path, thumb_path")
     .eq("id", id)
     .single();
 
@@ -53,7 +53,9 @@ export async function deletePhoto(id: string) {
   const { error } = await supabase.from("guest_photos").delete().eq("id", id);
   if (error) return { data: null, error: error.message };
 
-  await supabase.storage.from(PHOTO_BUCKET).remove([row.storage_path]);
+  await supabase.storage
+    .from(PHOTO_BUCKET)
+    .remove(row.thumb_path ? [row.storage_path, row.thumb_path] : [row.storage_path]);
 
   revalidatePath("/photos");
   revalidatePath("/photo-review");
