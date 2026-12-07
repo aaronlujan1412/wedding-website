@@ -21,26 +21,26 @@ const ours: Omit<GalleryPhoto, "kind">[] = [
   },
   {
     src: "/media/ChristmasLove.jpg",
-    width: 3840,
-    height: 2880,
+    width: 2000,
+    height: 1500,
     alt: "Aaron and Savea at Christmas",
   },
   {
     src: "/media/ChristmasSilly.jpg",
-    width: 3840,
-    height: 2160,
+    width: 2000,
+    height: 1125,
     alt: "Aaron and Savea being silly at Christmas",
   },
   {
     src: "/media/HuggingInForest.jpg",
-    width: 3600,
-    height: 2400,
+    width: 2560,
+    height: 1707,
     alt: "Aaron and Savea hugging in a forest",
   },
   {
     src: "/media/FamilyTogether.jpg",
-    width: 2880,
-    height: 3840,
+    width: 1500,
+    height: 2000,
     alt: "Aaron, Savea and Daniel together",
   },
   {
@@ -51,14 +51,14 @@ const ours: Omit<GalleryPhoto, "kind">[] = [
   },
   {
     src: "/media/Proposal.jpg",
-    width: 2400,
-    height: 3600,
+    width: 1333,
+    height: 2000,
     alt: "Savea saying yes",
   },
   {
     src: "/media/EngagementRing.jpg",
-    width: 4000,
-    height: 3000,
+    width: 1500,
+    height: 2000,
     alt: "Savea's engagement ring",
   },
 ];
