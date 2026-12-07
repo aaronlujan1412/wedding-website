@@ -1,19 +1,15 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  images: {
-    remotePatterns: [
-      // Guest photos live in a public Supabase Storage bucket, so next/image
-      // has to be told the CDN host is allowed. Scoped to the public object
-      // path so nothing else on the project can be proxied through the
-      // optimizer.
-      {
-        protocol: "https",
-        hostname: "*.supabase.co",
-        pathname: "/storage/v1/object/public/**",
-      },
-    ],
-  },
+  // No image optimizer: every <Image> is served as the file it points at.
+  // Vercel's optimizer counts each new source × width × format against a
+  // monthly allowance, and 300+ guest photos used up Hobby's within a week of
+  // the wedding. After that every image on the site, our own included, 402'd.
+  // So files are sized before they're served instead: guest photos are
+  // resized in the browser on upload (plus a thumbnail for the grid), and
+  // public/media is kept web-sized and EXIF-free by hand. The optimizer
+  // stripped EXIF too, and five of those photos carried GPS coordinates.
+  images: { unoptimized: true },
   // The party games (`lib/party-games.ts`) are single-file pages in public/.
   // Next serves a public file only at its exact path, so the bare URL is
   // pointed at index.html. They stay at the root on purpose: the pages link

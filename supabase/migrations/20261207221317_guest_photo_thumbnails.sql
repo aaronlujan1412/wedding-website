@@ -1,0 +1,11 @@
+-- A small copy of each guest photo for the /photos grid.
+--
+-- The site serves images as they are now (no Vercel optimizer), so a grid
+-- of 2048px web copies would cost every visitor ~450 KB a tile, straight
+-- out of the Supabase free tier's egress. The thumbnail sits in the same
+-- public bucket as the web copy; the lightbox still opens the web copy.
+--
+-- Nullable: a photo with no thumbnail (an upload where only the thumbnail
+-- failed, or one from before this column that scripts/backfill-thumbnails.mjs
+-- hasn't reached) shows its web copy in the grid instead.
+alter table guest_photos add column thumb_path text;

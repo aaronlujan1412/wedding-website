@@ -30,7 +30,7 @@ type Shared = {
 };
 
 export type ReviewItem =
-  | (Shared & { kind: "photo"; src: string; width: number; height: number })
+  | (Shared & { kind: "photo"; thumb: string; width: number; height: number })
   | (Shared & {
       kind: "video";
       /** Null while Mux is still making it playable. */
@@ -160,7 +160,7 @@ function ReviewTile({
       <div className="relative overflow-hidden rounded-md border border-border bg-card">
         {item.kind === "photo" ? (
           <Image
-            src={item.src}
+            src={item.thumb}
             alt={`Posted by ${item.groupName}`}
             width={item.width}
             height={item.height}

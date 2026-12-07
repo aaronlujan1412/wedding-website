@@ -35,7 +35,9 @@ export async function getGallery(limit = MAX_ITEMS): Promise<Gallery> {
   const [photos, videos] = await Promise.all([
     supabase
       .from("guest_photos")
-      .select("group_id, storage_path, width, height, caption, created_at")
+      .select(
+        "group_id, storage_path, thumb_path, width, height, caption, created_at",
+      )
       .eq("hidden", false)
       .order("created_at", { ascending: false })
       .limit(limit),
@@ -54,6 +56,7 @@ export async function getGallery(limit = MAX_ITEMS): Promise<Gallery> {
       item: {
         kind: "photo" as const,
         src: photoUrl(row.storage_path),
+        thumb: photoUrl(row.thumb_path ?? row.storage_path),
         width: row.width,
         height: row.height,
         alt:
@@ -126,7 +129,7 @@ export async function getPhotosForReview() {
     supabase
       .from("guest_photos")
       .select(
-        "id, storage_path, width, height, hidden, created_at, guest_groups(name)",
+        "id, storage_path, thumb_path, width, height, hidden, created_at, guest_groups(name)",
       )
       .order("created_at", { ascending: false }),
     supabase
@@ -142,7 +145,7 @@ export async function getPhotosForReview() {
     ...(photos.data ?? []).map((row) => ({
       kind: "photo" as const,
       id: row.id,
-      src: photoUrl(row.storage_path),
+      thumb: photoUrl(row.thumb_path ?? row.storage_path),
       width: row.width,
       height: row.height,
       hidden: row.hidden,
