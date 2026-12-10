@@ -46,6 +46,26 @@ export function positionBetween(before?: number, after?: number): number {
   return (before + after) / 2;
 }
 
+/**
+ * A project's slug, from its name.
+ *
+ * Shared by the owner's `createProject` action and the agent's
+ * `POST /api/board/projects`, so a board named the same way from either side
+ * gets the same slug, and each side's duplicate check catches the other's.
+ */
+export function boardSlug(name: string): string {
+  const base =
+    name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "project";
+
+  // `settings` would shadow nothing today — the project lives in a cookie, not
+  // the path — but it reads as a reserved word and costs nothing to avoid.
+  return base === "settings" ? "settings-board" : base;
+}
+
 /** Whether Claude may move a card into this column unprompted. */
 export function agentCanEnter(column: BoardColumn): boolean {
   return column.agent_can_enter;

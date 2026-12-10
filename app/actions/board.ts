@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { BOARD_COOKIE } from "@/lib/board-cookie";
 import { supabase } from "@/lib/supabase";
 import { currentOwner } from "@/lib/site-user";
-import { positionBetween } from "@/lib/board-types";
+import { boardSlug, positionBetween } from "@/lib/board-types";
 import { composeArchive } from "@/lib/board-archive";
 import type { BoardCard } from "@/lib/board-types";
 
@@ -564,15 +564,7 @@ export async function createProject(
   const clean = name.trim();
   if (!clean) return { data: null, error: "A project needs a name." };
 
-  const base =
-    clean
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") || "project";
-
-  // `settings` would shadow nothing today — the project lives in a cookie, not
-  // the path — but it reads as a reserved word and costs nothing to avoid.
-  const slug = base === "settings" ? "settings-board" : base;
+  const slug = boardSlug(clean);
 
   const { data: existing } = await supabase
     .from("board_projects")
