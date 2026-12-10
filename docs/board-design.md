@@ -2,7 +2,9 @@
 
 A shared work queue for Aaron and Claude, at `/me/board`.
 
-Status: **design, not built.** Nothing in here has been written yet.
+Status: **built** (October 2026). This was written as the design; where it and
+the code disagree, the code is right. Agents drive it with `~/homelab/bin/board`
+and the `board`, `card` and `new-board` skills in `skills/`.
 
 ## What it is
 
@@ -175,7 +177,19 @@ POST  /api/board/cards/:id/thread
 
 POST  /api/board/cards/:id/review
         Flag for review: complete, delete or decision, with a rationale.
+
+POST  /api/board/cards
+        A new card, in a named project. 409 into a locked project or a
+        column with agent_can_enter = false, so creating is no back door
+        to "done".
+
+POST  /api/board/projects
+        A new board, through board_create_project, so it gets the same
+        seeded columns as one made in the UI. 409 on a name already taken.
 ```
+
+Creating is free for the same reason findings are: it adds something Aaron can
+see and remove, and takes nothing away.
 
 `GET /api/board/work` is the endpoint that earns the whole design. Today every
 session starts cold or from a compaction summary. That call is "here is what you
