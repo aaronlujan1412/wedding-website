@@ -19,6 +19,18 @@ const nextConfig: NextConfig = {
     return [
       { source: "/aaronpardy", destination: "/aaronpardy/index.html" },
       { source: "/bride-quest", destination: "/bride-quest/index.html" },
+      // OAuth discovery for the honeymoon connector (`app/api/mcp`). The
+      // well-known paths are fixed by RFC 8414 and RFC 9728; the handlers live
+      // under app/api so no route has to sit in a dot-folder. The `:path*`
+      // forms are the path-suffixed lookups clients try first.
+      {
+        source: "/.well-known/oauth-authorization-server/:path*",
+        destination: "/api/oauth/metadata",
+      },
+      {
+        source: "/.well-known/oauth-protected-resource/:path*",
+        destination: "/api/oauth/resource",
+      },
     ];
   },
   async headers() {
